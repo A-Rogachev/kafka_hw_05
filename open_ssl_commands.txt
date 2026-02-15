@@ -1,0 +1,143 @@
+openssl req -new \
+    -newkey rsa:2048 \
+    -keyout ../certs/kafka1/kafka-1.key \
+    -out ../certs/kafka1/kafka-1.csr \
+    -config ../certs/kafka1/kafka-1.cnf \
+    -nodes
+
+
+openssl x509 -req \
+    -days 3650 \
+    -in ../certs/kafka1/kafka-1.csr \
+    -CA ca.crt \
+    -CAkey ca.key \
+    -CAcreateserial \
+    -out ../certs/kafka1/kafka-1.crt \
+    -extfile ../certs/kafka1/kafka-1.cnf \
+    -extensions v3_req 
+
+
+openssl pkcs12 -export \
+    -in ../certs/kafka1/kafka-1.crt \
+    -inkey ../certs/kafka1/kafka-1.key \
+    -chain \
+    -CAfile ca.pem \
+    -name kafka-1 \
+    -out ../certs/kafka1/kafka-1.p12 \
+    -password pass:secret_pass
+
+keytool -importkeystore \
+    -deststorepass secret_pass \
+    -destkeystore ../certs/kafka1/kafka.kafka-1.keystore.pkcs12 \
+    -srckeystore ../certs/kafka1/kafka-1.p12 \
+    -deststoretype PKCS12  \
+    -srcstoretype PKCS12 \
+    -noprompt \
+    -srcstorepass secret_pass
+
+keytool -import \
+    -file ca.crt \
+    -alias ca \
+    -keystore ../certs/kafka1/kafka.kafka-1.truststore.jks \
+    -storepass secret_pass \
+    -noprompt
+
+echo "secret_pass" > ../certs/kafka1/kafka-1_sslkey_creds
+echo "secret_pass" > ../certs/kafka1/kafka-1_keystore_creds
+echo "secret_pass" > ../certs/kafka1/kafka-1_truststore_creds 
+
+ ========================================================
+openssl req -new \
+    -newkey rsa:2048 \
+    -keyout ../certs/kafka2/kafka-2.key \
+    -out ../certs/kafka2/kafka-2.csr \
+    -config ../certs/kafka2/kafka-2.cnf \
+    -nodes
+
+
+openssl x509 -req \
+    -days 3650 \
+    -in ../certs/kafka2/kafka-2.csr \
+    -CA ca.crt \
+    -CAkey ca.key \
+    -CAcreateserial \
+    -out ../certs/kafka2/kafka-2.crt \
+    -extfile ../certs/kafka2/kafka-2.cnf \
+    -extensions v3_req 
+
+openssl pkcs12 -export \
+    -in ../certs/kafka2/kafka-2.crt \
+    -inkey ../certs/kafka2/kafka-2.key \
+    -chain \
+    -CAfile ca.pem \
+    -name kafka-2 \
+    -out ../certs/kafka2/kafka-2.p12 \
+    -password pass:secret_pass
+
+keytool -importkeystore \
+    -deststorepass secret_pass \
+    -destkeystore ../certs/kafka2/kafka.kafka-2.keystore.pkcs12 \
+    -srckeystore ../certs/kafka2/kafka-2.p12 \
+    -deststoretype PKCS12  \
+    -srcstoretype PKCS12 \
+    -noprompt \
+    -srcstorepass secret_pass
+
+keytool -import \
+    -file ca.crt \
+    -alias ca \
+    -keystore ../certs/kafka2/kafka.kafka-2.truststore.jks \
+    -storepass secret_pass \
+    -noprompt
+
+echo "secret_pass" > ../certs/kafka2/kafka-2_sslkey_creds
+echo "secret_pass" > ../certs/kafka2/kafka-2_keystore_creds
+echo "secret_pass" > ../certs/kafka2/kafka-2_truststore_creds 
+
+ ========================================================
+openssl req -new \
+    -newkey rsa:2048 \
+    -keyout ../certs/kafka3/kafka-3.key \
+    -out ../certs/kafka3/kafka-3.csr \
+    -config ../certs/kafka3/kafka-3.cnf \
+    -nodes
+
+
+openssl x509 -req \
+    -days 3650 \
+    -in ../certs/kafka3/kafka-3.csr \
+    -CA ca.crt \
+    -CAkey ca.key \
+    -CAcreateserial \
+    -out ../certs/kafka3/kafka-3.crt \
+    -extfile ../certs/kafka3/kafka-3.cnf \
+    -extensions v3_req 
+
+openssl pkcs12 -export \
+    -in ../certs/kafka3/kafka-3.crt \
+    -inkey ../certs/kafka3/kafka-3.key \
+    -chain \
+    -CAfile ca.pem \
+    -name kafka-3 \
+    -out ../certs/kafka3/kafka-3.p12 \
+    -password pass:secret_pass
+
+keytool -importkeystore \
+    -deststorepass secret_pass \
+    -destkeystore ../certs/kafka3/kafka.kafka-3.keystore.pkcs12 \
+    -srckeystore ../certs/kafka3/kafka-3.p12 \
+    -deststoretype PKCS12  \
+    -srcstoretype PKCS12 \
+    -noprompt \
+    -srcstorepass secret_pass
+
+keytool -import \
+    -file ca.crt \
+    -alias ca \
+    -keystore ../certs/kafka3/kafka.kafka-3.truststore.jks \
+    -storepass secret_pass \
+    -noprompt
+
+echo "secret_pass" > ../certs/kafka3/kafka-3_sslkey_creds
+echo "secret_pass" > ../certs/kafka3/kafka-3_keystore_creds
+echo "secret_pass" > ../certs/kafka3/kafka-3_truststore_creds 

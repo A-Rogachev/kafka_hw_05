@@ -1,0 +1,207 @@
+x-kafka-common: &kafka-common
+  image: confluentinc/cp-kafka:7.4.4
+  environment:
+    &kafka-common-env
+    KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+    KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 2
+    KAFKA_AUTO_CREATE_TOPICS_ENABLE: true
+    KAFKA_DELETE_TOPIC_ENABLE: true
+    KAFKA_SASL_ENABLED_MECHANISMS: PLAIN
+    KAFKA_ZOOKEEPER_SASL_CLIENT: true
+    KAFKA_AUTHORIZER_CLASS_NAME: kafka.security.authorizer.AclAuthorizer
+    KAFKA_SUPER_USERS: "User:admin"
+    KAFKA_ALLOW_EVERYONE_IF_NO_ACL_FOUND: "false"
+    KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL_SASL
+    KAFKA_SASL_MECHANISM_INTER_BROKER_PROTOCOL: PLAIN
+    KAFKA_LISTENER_NAME_INTERNAL_SASL_SASL_ENABLED_MECHANISMS: PLAIN
+  restart: always
+  depends_on:
+    - zookeeper
+  networks:
+    - kafka-network
+
+x-python-common: &python-common
+  build:
+    context: ./app
+  env_file:
+    - ./env.example
+  volumes:
+    - ./certs_center/ca.crt:/opt/certs_center/ca.crt:ro
+    - ./certs/kafka1/kafka-1.crt:/opt/certs/kafka1/kafka-1.crt:ro
+    - ./certs/kafka1/kafka-1.key:/opt/certs/kafka1/kafka-1.key:ro
+  networks:
+    - kafka-network
+  restart: always
+
+
+services:
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.4.4
+    container_name: zookeeper
+    hostname: zookeeper
+    ports:
+      - "127.0.0.1:2181:2181"
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+      ZOOKEEPER_SERVER_ID: 1
+      ZOOKEEPER_INIT_LIMIT: 5
+      ZOOKEEPER_SYNC_LIMIT: 2
+      KAFKA_OPTS: >-
+        -Djava.security.auth.login.config=/etc/zookeeper/secrets/zookeeper.sasl.jaas.conf
+        -Dzookeeper.authProvider.1=org.apache.zookeeper.server.auth.SASLAuthenticationProvider
+        -Dzookeeper.allowSaslFailedClients=false
+        -Dzookeeper.requireClientAuthScheme=sasl
+    volumes:
+      - data-zookeeper-log-1:/var/lib/zookeeper/log
+      - data-zookeeper-data-1:/var/lib/zookeeper/data
+      - ./certs/zookeeper:/etc/zookeeper/secrets
+    restart: always
+    networks:
+      - kafka-network
+
+  kafka1:
+    <<: *kafka-common
+    container_name: kafka-1
+    ports:
+      - "127.0.0.1:9093:9093"
+    environment:
+      <<: *kafka-common-env
+      KAFKA_BROKER_ID: 1
+      KAFKA_LISTENERS: "INTERNAL_SASL://0.0.0.0:19092,INTERNAL_SASL_SSL://0.0.0.0:19093,EXTERNAL_SASL_SSL://0.0.0.0:9093"
+      KAFKA_ADVERTISED_LISTENERS: "INTERNAL_SASL://kafka1:19092,INTERNAL_SASL_SSL://kafka1:19093,EXTERNAL_SASL_SSL://localhost:9093"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "INTERNAL_SASL:SASL_PLAINTEXT,INTERNAL_SASL_SSL:SASL_SSL,EXTERNAL_SASL_SSL:SASL_SSL"
+      KAFKA_LISTENER_NAME_INTERNAL_SASL_SSL_SASL_ENABLED_MECHANISMS: PLAIN
+      KAFKA_SSL_KEYSTORE_FILENAME: kafka.kafka-1.keystore.pkcs12
+      KAFKA_SSL_KEYSTORE_CREDENTIALS: kafka-1_keystore_creds
+      KAFKA_SSL_KEY_CREDENTIALS: kafka-1_sslkey_creds
+      KAFKA_SSL_TRUSTSTORE_FILENAME: kafka.kafka-1.truststore.jks
+      KAFKA_SSL_TRUSTSTORE_CREDENTIALS: kafka-1_truststore_creds
+      KAFKA_SSL_ENDPOINT_IDENTIFICATION_ALGORITHM: ""
+      KAFKA_OPTS: "-Djava.security.auth.login.config=/etc/kafka/secrets/kafka-1.sasl.jaas.conf"
+    volumes:
+      - data-kafka-1:/var/lib/kafka/data
+      - ./certs/kafka1:/etc/kafka/secrets
+
+  kafka2:
+    <<: *kafka-common
+    container_name: kafka-2
+    ports:
+      - "127.0.0.1:9095:9095"
+    environment:
+      <<: *kafka-common-env
+      KAFKA_BROKER_ID: 2
+      KAFKA_LISTENERS: "INTERNAL_SASL://0.0.0.0:19094,INTERNAL_SASL_SSL://0.0.0.0:19095,EXTERNAL_SASL_SSL://0.0.0.0:9095"
+      KAFKA_ADVERTISED_LISTENERS: "INTERNAL_SASL://kafka2:19094,INTERNAL_SASL_SSL://kafka2:19095,EXTERNAL_SASL_SSL://localhost:9095"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "INTERNAL_SASL:SASL_PLAINTEXT,INTERNAL_SASL_SSL:SASL_SSL,EXTERNAL_SASL_SSL:SASL_SSL"
+      KAFKA_LISTENER_NAME_INTERNAL_SASL_SSL_SASL_ENABLED_MECHANISMS: PLAIN
+      KAFKA_SSL_KEYSTORE_FILENAME: kafka.kafka-2.keystore.pkcs12
+      KAFKA_SSL_KEYSTORE_CREDENTIALS: kafka-2_keystore_creds
+      KAFKA_SSL_KEY_CREDENTIALS: kafka-2_sslkey_creds
+      KAFKA_SSL_TRUSTSTORE_FILENAME: kafka.kafka-2.truststore.jks
+      KAFKA_SSL_TRUSTSTORE_CREDENTIALS: kafka-2_truststore_creds
+      KAFKA_SSL_ENDPOINT_IDENTIFICATION_ALGORITHM: ""
+      KAFKA_OPTS: "-Djava.security.auth.login.config=/etc/kafka/secrets/kafka-2.sasl.jaas.conf"
+    volumes:
+      - data-kafka-2:/var/lib/kafka/data
+      - ./certs/kafka2:/etc/kafka/secrets
+
+  kafka3:
+    <<: *kafka-common
+    container_name: kafka-3
+    ports:
+      - "127.0.0.1:9096:9096"
+      - "127.0.0.1:9097:9097"
+    environment:
+      <<: *kafka-common-env
+      KAFKA_BROKER_ID: 3
+      KAFKA_LISTENERS: "INTERNAL_SASL://0.0.0.0:19096,INTERNAL_SASL_SSL://0.0.0.0:19097,EXTERNAL_SASL_SSL://0.0.0.0:9097"
+      KAFKA_ADVERTISED_LISTENERS: "INTERNAL_SASL://kafka3:19096,INTERNAL_SASL_SSL://kafka3:19097,EXTERNAL_SASL_SSL://localhost:9097"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "INTERNAL_SASL:SASL_PLAINTEXT,INTERNAL_SASL_SSL:SASL_SSL,EXTERNAL_SASL_SSL:SASL_SSL"
+      KAFKA_LISTENER_NAME_INTERNAL_SASL_SSL_SASL_ENABLED_MECHANISMS: PLAIN
+      KAFKA_SSL_KEYSTORE_FILENAME: kafka.kafka-3.keystore.pkcs12
+      KAFKA_SSL_KEYSTORE_CREDENTIALS: kafka-3_keystore_creds
+      KAFKA_SSL_KEY_CREDENTIALS: kafka-3_sslkey_creds
+      KAFKA_SSL_TRUSTSTORE_FILENAME: kafka.kafka-3.truststore.jks
+      KAFKA_SSL_TRUSTSTORE_CREDENTIALS: kafka-3_truststore_creds
+      KAFKA_SSL_ENDPOINT_IDENTIFICATION_ALGORITHM: ""
+      KAFKA_OPTS: "-Djava.security.auth.login.config=/etc/kafka/secrets/kafka-3.sasl.jaas.conf"
+    volumes:
+      - data-kafka-3:/var/lib/kafka/data
+      - ./certs/kafka3:/etc/kafka/secrets
+
+  init-kafka:
+    image: confluentinc/cp-kafka:7.4.4
+    container_name: init-kafka
+    depends_on:
+      - zookeeper
+      - kafka1
+      - kafka2
+      - kafka3
+    networks:
+      - kafka-network
+    entrypoint: [ '/bin/bash', '-c', '/home/appuser/init-kafka.sh' ]
+    volumes:
+      - ./init_kafka/admin.properties:/etc/kafka/admin.properties:ro
+      - ./init_kafka/init-kafka.sh:/home/appuser/init-kafka.sh
+      - ./certs/kafka1:/etc/kafka/secrets:ro
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:v0.7.0
+    container_name: kafka-ui
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: secured-cluster
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka1:19092,kafka2:19094,kafka3:19096
+      KAFKA_CLUSTERS_0_PROPERTIES_SECURITY_PROTOCOL: SASL_PLAINTEXT
+      KAFKA_CLUSTERS_0_PROPERTIES_SASL_MECHANISM: PLAIN
+      KAFKA_CLUSTERS_0_PROPERTIES_SASL_JAAS_CONFIG: "org.apache.kafka.common.security.plain.PlainLoginModule required username=\"admin\" password=\"admin-secret\";"
+      KAFKA_CLUSTERS_0_ZOOKEEPER: zookeeper:2181
+    restart: always
+    depends_on:
+      - zookeeper
+      - kafka1
+      - kafka2
+      - kafka3
+    networks:
+      - kafka-network
+
+  producer:
+    <<: *python-common
+    container_name: producer
+    depends_on:
+      init-kafka:
+        condition: service_completed_successfully
+    command: "python producer.py"
+
+  topic1:
+    <<: *python-common
+    container_name: topic1
+    environment:
+      - CONSUMER_TOPIC=topic-1
+    depends_on:
+      producer:
+        condition: service_started
+    command: "python consumer.py"
+
+  topic2:
+    <<: *python-common
+    container_name: topic2
+    environment:
+      - CONSUMER_TOPIC=topic-2
+    depends_on:
+      producer:
+        condition: service_started
+    command: "python consumer.py"
+
+networks:
+  kafka-network:
+    driver: bridge
+
+volumes:
+  data-zookeeper-log-1:
+  data-zookeeper-data-1:
+  data-kafka-1:
+  data-kafka-2:
+  data-kafka-3:
